@@ -4,6 +4,8 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message
 
+from database.main_db import add_movie
+
 router = Router()
 
 
@@ -35,11 +37,12 @@ async def get_genre(message: Message, state: FSMContext):
 
 @router.message(MovieForm.rating)
 async def get_rating(message: Message, state: FSMContext):
-    if not message.text.isdigit():
-        await message.answer("Оценка должна быть числом, попробуй ещё раз")
+    if not message.text or not message.text.isdecimal() or not 1 <= int(message.text) <= 10:
+        await message.answer("Оценка должна быть числом от 1 до 10, попробуй ещё раз")
         return
     await state.update_data(rating=message.text)
     data = await state.get_data()
+    await add_movie(data['title'], data['genre'], int(data['rating']))
     await message.answer(
         f"Название: {data['title']}\n"
         f"Жанр: {data['genre']}\n"

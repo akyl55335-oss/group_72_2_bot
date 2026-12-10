@@ -1,18 +1,73 @@
-import asyncio
-import logging
-from handlers import commands, echo, fsm
-from config import bot, dp
+from aiogram import Router, F
+from aiogram.types import Message
+from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from database import db
+
+router_fsm = Router()
+
+class AddProduct(StatesGroup):
+    name = State()
+    price = State()
+    description = State()
+    photo = State()
+    category = State()
+    product_id = State()
 
 
-dp.include_router(router=commands.router_commands)
-
-# Анкета (до эхо!)
-dp.include_router(router=fsm.router)
-
-# Эхо
-dp.include_router(router=echo.router_echo)
+@router_fsm.message(Command("add_product"))
+async def start_fsm(message: Message, state: FSMContext):
+    await message.answer("Введите название товара:")
+    await state.set_state(AddProduct.name)
 
 
-if __name__ == '__main__':
-    logging.basicConfig(level=logging.INFO)
-    asyncio.run(dp.start_polling(bot))
+@router_fsm.message(AddProduct.name)
+async def add_name(message: Message, state: FSMContext):
+    await state.update_data(name=message.text)
+    await message.answer('Введите цену товара:')
+    await state.set_state(AddProduct.price)
+
+
+@router_fsm.message(AddProduct.price)
+async def add_price(message: Message, state: FSMContext):
+    await state.update_data(price=message.text)
+    await message.answer("Введите описание товара:")
+    await state.set_state(AddProduct.description)
+
+
+@router_fsm.message(AddProduct.description)
+async def add_description(message: Message, state: FSMContext):
+    await state.update_data(description=message.text)
+    await message.answer("Отправьте фото товара")
+    await state.set_state(AddProduct.photo)
+
+
+@router_fsm.message(AddProduct.photo)
+async def add_photo(message: Message, state: FSMContext):
+    await state.update_data(photo=message.photo[-1].file_id)
+
+    await message.answer('Введите категорию товара:')
+    await state.set_state(AddProduct.category)
+
+
+@router_fsm.message(AddProduct.category)
+async def add_category(message: Message, state: FSMContext):
+    await state.update_data(category=message.text)
+    await message.answer("Создайте артикул для товара:")
+    await state.set_state(AddProduct.product_id)
+
+
+@router_fsm.message(AddProduct.product_id)
+async def add_product_id(message: Message, state: FSMContext):
+    await state.update_data(product_id=message.text)
+    data = await state.get_data()
+
+    await message.answer_photo(
+        photo=data['photo'],
+        caption=f"Название - {data['name']} \nЦена - {data['price']} \nОписание - {data['description']} \nКатегория - {data['category']} \nАртикул - {data['product_id']}"
+    )
+
+    await db.add_product_db(name=data['name'], price=data['price'], description=data['description'], photo=data['photo'], category=data['category'], product_id=data['product_id'])
+
+    await state.clear()
