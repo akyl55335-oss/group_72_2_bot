@@ -3,7 +3,7 @@ from aiogram.types import Message
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from database import db
+from database import main_db
 
 router_fsm = Router()
 
@@ -68,6 +68,7 @@ async def add_product_id(message: Message, state: FSMContext):
         caption=f"Название - {data['name']} \nЦена - {data['price']} \nОписание - {data['description']} \nКатегория - {data['category']} \nАртикул - {data['product_id']}"
     )
 
-    await db.add_product_db(name=data['name'], price=data['price'], description=data['description'], photo=data['photo'], category=data['category'], product_id=data['product_id'])
+    await main_db.add_product_db(product_id=data['product_id'], name=data['name'], price=data['price'], photo=data['photo'])
+    await main_db.add_details_db(product_id=data['product_id'], category=data['category'], description=data['description'])
 
     await state.clear()

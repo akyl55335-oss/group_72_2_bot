@@ -3,7 +3,7 @@ from aiogram.types import Message, FSInputFile, CallbackQuery
 from aiogram.filters import Command
 from config import bot
 from handlers import buttons
-from database import db 
+from database import main_db
 
 router_commands = Router()
 
@@ -33,8 +33,8 @@ async def mem_inline(call: CallbackQuery):
 
 @router_commands.message(Command('products'))
 async def get_products(message: Message):
-    products = await db.get_products_db()
+    products = await main_db.get_products_db()
 
-    for name, price, description, category, product_id, photo in products:
+    for product_id, name, price, photo, category, description in products:
         await message.answer_photo(photo=photo, 
                                    caption=f"Название - {name} \nЦена - {price} \nОписание - {description} \nКатегория - {category} \nАртикул - {product_id}")
